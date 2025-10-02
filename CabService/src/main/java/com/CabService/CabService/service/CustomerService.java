@@ -34,16 +34,16 @@ public class CustomerService implements UserDetailsService {
     @Autowired
     private BillRepository billRepository;
 
-    // Add a new booking and create a bill
+
     @Transactional
     public String addBooking(BookingRequest bookingRequest) {
-        // Fetch the driver and customer from the database
+ 
         Driver driver = driverRepository.findById(bookingRequest.getDriverId())
                 .orElseThrow(() -> new RuntimeException("Driver not found"));
         Customer customer = customerRepository.findById(bookingRequest.getCustomerId())
                 .orElseThrow(() -> new RuntimeException("Customer not found"));
 
-        // Create a new Booking object
+
         Booking booking = new Booking();
         booking.setAssignedDriver(driver);
         booking.setCustomer(customer);
@@ -52,18 +52,17 @@ public class CustomerService implements UserDetailsService {
         booking.setDistance(bookingRequest.getDistance());
         booking.setFare(bookingRequest.getFare());
         booking.setStatus("Pending");
-        booking.setWaitingTime(bookingRequest.getWaitingTime()); // Set waiting time
-        // Save the booking
+        booking.setWaitingTime(bookingRequest.getWaitingTime()); 
         Booking savedBooking = bookingRepository.save(booking);
 
-        // Create and link a Bill to the booking
+
         createAndLinkBill(savedBooking);
 
         return "Booking added successfully";
     }
 
     public PriceConfig getDefaultPriceConfig() {
-        return priceConfigRepository.findById(1L) // Assuming there's only one config
+        return priceConfigRepository.findById(1L) 
                 .orElseThrow(() -> new RuntimeException("Price configuration not found"));
     }
 
@@ -99,12 +98,12 @@ public class CustomerService implements UserDetailsService {
         return "Price configuration updated successfully";
     }
 
-    // Get bookings by customer
+
     public List<Booking> getBookingsByCustomer(int customerId) {
         return bookingRepository.findByCustomer_CustomerId(customerId);
     }
 
-    // Finalize booking
+
     public String finalizeBooking(int bookingId) {
         Booking booking = bookingRepository.findById(bookingId).orElseThrow(() -> new RuntimeException("Booking not found"));
         booking.setStatus("Finalized");
@@ -112,10 +111,10 @@ public class CustomerService implements UserDetailsService {
         return "Booking finalized successfully";
     }
 
-    // Get bill
+
     public Bill getBill(int bookingId) {
         Booking booking = bookingRepository.findById(bookingId).orElseThrow(() -> new RuntimeException("Booking not found"));
-        return booking.getBill(); // Return the linked bill
+        return booking.getBill(); 
     }
 
     @Override
