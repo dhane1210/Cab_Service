@@ -22,6 +22,6 @@ public class Driver {
     private boolean isAvailable = true;
 
     @OneToOne
-    @JoinColumn(name = "car_id", referencedColumnName = "carId", unique = true) // Add join column
+    @JoinColumn(name = "car_id", referencedColumnName = "carId", unique = true) 
     private Car assignedCar;
 }
