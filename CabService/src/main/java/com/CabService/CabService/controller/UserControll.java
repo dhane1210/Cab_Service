@@ -30,17 +30,16 @@ public class UserControll {
     public ResponseEntity<Map<String, String>> addCustomer(@RequestBody Customer customer) {
         String role;
         if ("admin".equals(customer.getUsername()) && "admin".equals(customer.getPassword())) {
-            role = "ADMIN"; // Set role to ADMIN
+            role = "ADMIN"; 
         } else {
-            role = "CUSTOMER"; // Set role to CUSTOMER
+            role = "CUSTOMER"; 
         }
-        customer.setRole(role); // Set the role in the customer object
-        Customer savedCustomer = userAuthService.addUser(customer); // Save the user
+        customer.setRole(role); 
+        Customer savedCustomer = userAuthService.addUser(customer); 
 
-        // Generate JWT token with username and role
         String token = jwtService.generateToken(customer.getUsername(), role);
 
-        // Return token and user details
+
         Map<String, String> response = new HashMap<>();
         response.put("token", token);
         response.put("id", String.valueOf(savedCustomer.getCustomerId()));
@@ -61,14 +60,14 @@ public class UserControll {
             return ResponseEntity.status(401).body(Map.of("error", "Invalid credentials"));
         }
 
-        // Fetch user details
+
         Customer loggedInUser = customerService.getCustomerByUsername(customer.getUsername())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        // Generate JWT token with username and role
+   
         String newToken = jwtService.generateToken(loggedInUser.getUsername(), loggedInUser.getRole());
 
-        // Return token and user details
+
         Map<String, String> response = new HashMap<>();
         response.put("token", newToken);
         response.put("id", String.valueOf(loggedInUser.getCustomerId()));
@@ -80,14 +79,14 @@ public class UserControll {
     @GetMapping("/check-session")
     public ResponseEntity<?> checkSession(@RequestHeader("Authorization") String token) {
         try {
-            // Extract the username from the token
+
             String username = jwtService.extractUserName(token.replace("Bearer ", ""));
 
-            // Fetch the user details from the database
+ 
             Customer customer = customerService.getCustomerByUsername(username)
                     .orElseThrow(() -> new RuntimeException("User not found"));
 
-            // Return the user details
+ 
             return ResponseEntity.ok(customer);
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
