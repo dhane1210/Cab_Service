@@ -9,6 +9,6 @@ public class BookingRequest {
     private double distance;
     private double fare;
     private double waitingTime;
-    private int customerId; // Direct customerId field
-    private int driverId;   // Direct driverId field
+    private int customerId; 
+    private int driverId;  
 }
