@@ -18,10 +18,10 @@ public class JWTService {
 
     public String generateToken(String username, String role) {
         return Jwts.builder()
-                .claim("role", role) // Include role in the token
+                .claim("role", role) 
                 .subject(username)
                 .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + 60 * 60 * 1000)) // 1 hour expiration
+                .expiration(new Date(System.currentTimeMillis() + 60 * 60 * 1000)) 
                 .signWith(getKey())
                 .compact();
     }
