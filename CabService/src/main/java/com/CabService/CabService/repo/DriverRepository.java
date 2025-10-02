@@ -13,7 +13,7 @@ public interface DriverRepository extends JpaRepository<Driver, Integer> {
     @Query("SELECT d FROM Driver d WHERE d.isAvailable = true")
     List<Driver> findAvailableDrivers();
 
-    // Find all drivers with assigned cars
+
     @Query("SELECT d FROM Driver d WHERE d.assignedCar IS NOT NULL")
     List<Driver> findDriversWithAssignedCars();
 }
