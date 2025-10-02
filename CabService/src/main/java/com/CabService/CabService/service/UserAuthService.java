@@ -35,12 +35,12 @@ public class UserAuthService {
             String role = authentication.getAuthorities().iterator().next().getAuthority();
 
             if ("ROLE_ADMIN".equals(role)) {
-                // Redirect to admin UI (client-side redirection using a special response)
+            
                 return "redirect:admin-ui";
             }
 
-            // Generate JWT token with username and role
-            return jwtService.generateToken(customer.getUsername(), role);  // Pass role as the second argument
+  
+            return jwtService.generateToken(customer.getUsername(), role);  
         }
 
         return "Fail";
