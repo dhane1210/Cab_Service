@@ -10,6 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Executors;
@@ -61,6 +62,31 @@ class BookingFlowTest {
         mvc.perform(put("/customer/finalize-booking/{id}", originalId).header("Authorization", ownerToken))
                 .andExpect(status().isConflict());
         int bookingId = acceptOneOfTwoBookings(originalId, competingId, adminToken);
+        String locationPath = "/customer/bookings/{id}/location";
+        String updatePath = "/driver/bookings/{id}/location";
+        Instant updateTime = Instant.now();
+        String location = """
+                {"latitude":6.9271,"longitude":79.8612,"recordedAt":"%s"}
+                """.formatted(updateTime);
+        mvc.perform(get(locationPath, bookingId).header("Authorization", ownerToken))
+                .andExpect(status().isNotFound());
+        mvc.perform(put(updatePath, bookingId).header("Authorization", bearer(account("DRIVER", null)))
+                        .contentType(MediaType.APPLICATION_JSON).content(location))
+                .andExpect(status().isForbidden());
+        mvc.perform(put(updatePath, bookingId).header("Authorization", driverToken)
+                        .contentType(MediaType.APPLICATION_JSON).content(location.replace("6.9271", "91")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put(updatePath, bookingId).header("Authorization", driverToken)
+                        .contentType(MediaType.APPLICATION_JSON).content(location))
+                .andExpect(status().isNoContent());
+        mvc.perform(put(updatePath, bookingId).header("Authorization", driverToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(location.replace(updateTime.toString(), updateTime.minusSeconds(1).toString())))
+                .andExpect(status().isConflict());
+        mvc.perform(get(locationPath, bookingId).header("Authorization", bearer(stranger)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(locationPath, bookingId).header("Authorization", ownerToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.latitude").value(6.9271));
         mvc.perform(post("/driver/verify-customer").header("Authorization", driverToken)
                         .param("driverId", String.valueOf(driver.getDriverId()))
                         .param("customerId", String.valueOf(owner.getCustomerId())))
@@ -68,6 +94,11 @@ class BookingFlowTest {
         mvc.perform(put("/customer/finalize-booking/{id}", bookingId).header("Authorization", ownerToken))
                 .andExpect(status().isOk());
         mvc.perform(put("/customer/finalize-booking/{id}", bookingId).header("Authorization", ownerToken))
+                .andExpect(status().isConflict());
+        mvc.perform(get(locationPath, bookingId).header("Authorization", ownerToken))
+                .andExpect(status().isConflict());
+        mvc.perform(put(updatePath, bookingId).header("Authorization", driverToken)
+                        .contentType(MediaType.APPLICATION_JSON).content(location))
                 .andExpect(status().isConflict());
         mvc.perform(get("/customer/view-bill/{id}", bookingId).header("Authorization", bearer(stranger)))
                 .andExpect(status().isForbidden());
