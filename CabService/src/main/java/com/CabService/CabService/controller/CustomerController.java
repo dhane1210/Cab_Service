@@ -18,6 +18,11 @@ public class CustomerController {
     private CustomerService customerService;
 
 
+    @GetMapping("/available-drivers")
+    public List<CustomerService.AvailableDriver> availableDrivers() {
+        return customerService.getAvailableDrivers();
+    }
+
     @DeleteMapping("/delete-booking/{bookingId}")
     public ResponseEntity<?> deleteBooking(@PathVariable int bookingId) {
         customerService.deleteBooking(bookingId);

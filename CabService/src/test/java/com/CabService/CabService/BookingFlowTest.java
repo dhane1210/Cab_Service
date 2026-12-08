@@ -39,6 +39,15 @@ class BookingFlowTest {
         String driverToken = bearer(account("DRIVER", driver));
         String ownerToken = bearer(owner);
         mvc.perform(get("/admin/all-bookings")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/customer/available-drivers")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/customer/available-drivers").header("Authorization", driverToken))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/customer/available-drivers").header("Authorization", ownerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.driverId == " + driver.getDriverId() + ")].carModel").value(
+                        org.hamcrest.Matchers.contains("Sedan")))
+                .andExpect(jsonPath("$[?(@.driverId == " + driver.getDriverId() + ")].phone").isEmpty());
+
         mvc.perform(get("/admin/all-bookings").header("Authorization", ownerToken))
                 .andExpect(status().isForbidden());
 
@@ -72,6 +81,10 @@ class BookingFlowTest {
         mvc.perform(put("/customer/finalize-booking/{id}", originalId).header("Authorization", ownerToken))
                 .andExpect(status().isConflict());
         int bookingId = acceptOneOfTwoBookings(originalId, competingId, adminToken);
+        mvc.perform(get("/customer/available-drivers").header("Authorization", ownerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.driverId == " + driver.getDriverId() + ")]").isEmpty());
+
         String locationPath = "/customer/bookings/{id}/location";
         String updatePath = "/driver/bookings/{id}/location";
         Instant updateTime = Instant.now();

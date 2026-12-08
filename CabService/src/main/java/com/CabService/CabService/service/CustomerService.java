@@ -19,6 +19,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.server.ResponseStatusException;
 import static org.springframework.http.HttpStatus.*;
 import static com.CabService.CabService.model.BookingStatus.*;
+import static com.CabService.CabService.model.BookingStatus.ACCEPTED;
 import java.util.Optional;
 
 @Service
@@ -77,6 +78,14 @@ public class CustomerService implements UserDetailsService {
         booking.setWaitingTime(bookingRequest.getWaitingTime()); 
         bookingRepository.save(booking);
         return "Booking added successfully";
+    }
+
+    public record AvailableDriver(int driverId, String name, String carModel) {}
+
+    public List<AvailableDriver> getAvailableDrivers() {
+        return driverRepository.findBookableDrivers(List.of(ACCEPTED, VERIFIED)).stream()
+                .map(driver -> new AvailableDriver(driver.getDriverId(), driver.getName(), driver.getAssignedCar().getModel()))
+                .toList();
     }
 
     public PriceConfig getDefaultPriceConfig() {
