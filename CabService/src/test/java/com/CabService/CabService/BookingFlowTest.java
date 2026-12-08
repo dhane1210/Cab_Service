@@ -45,8 +45,16 @@ class BookingFlowTest {
         mvc.perform(post("/customer/add-booking").header("Authorization", ownerToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
+                            {"startLocation":"University","endLocation":"Station","distance":10,
+                             "driverId":%d,"pickupLatitude":6.9280}
+                            """.formatted(driver.getDriverId())))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/customer/add-booking").header("Authorization", ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
                             {"startLocation":"University","endLocation":"Station",
-                             "distance":10,"waitingTime":5,"driverId":%d,"customerId":%d,"fare":1}
+                             "distance":10,"waitingTime":5,"driverId":%d,"customerId":%d,"fare":1,
+                             "pickupLatitude":6.9280,"pickupLongitude":79.8620}
                             """.formatted(driver.getDriverId(), stranger.getCustomerId())))
                 .andExpect(status().isOk());
 
@@ -55,6 +63,8 @@ class BookingFlowTest {
         competing.setAssignedDriver(driver);
         competing.setStatus(BookingStatus.PENDING);
         competing.setWaitingTime(5);
+        competing.setPickupLatitude(6.9280);
+        competing.setPickupLongitude(79.8620);
         int originalId = bookings.findByCustomer_CustomerId(owner.getCustomerId()).get(0).getBookingId();
         int competingId = bookings.save(competing).getBookingId();
         mvc.perform(get("/customer/view-bookings/{id}", owner.getCustomerId()).header("Authorization", ownerToken))
@@ -86,7 +96,10 @@ class BookingFlowTest {
         mvc.perform(get(locationPath, bookingId).header("Authorization", bearer(stranger)))
                 .andExpect(status().isForbidden());
         mvc.perform(get(locationPath, bookingId).header("Authorization", ownerToken))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.latitude").value(6.9271));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.latitude").value(6.9271))
+                .andExpect(jsonPath("$.straightLineDistanceToPickupMeters").value(
+                        org.hamcrest.Matchers.closeTo(133.6, 1.0)));
         mvc.perform(post("/driver/verify-customer").header("Authorization", driverToken)
                         .param("driverId", String.valueOf(driver.getDriverId()))
                         .param("customerId", String.valueOf(owner.getCustomerId())))
