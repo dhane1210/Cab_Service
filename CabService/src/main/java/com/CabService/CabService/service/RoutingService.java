@@ -14,7 +14,7 @@ import static org.springframework.http.HttpStatus.*;
 
 @Service
 public class RoutingService {
-    public record Point(double latitude, double longitude) {}
+    public record Point(Double latitude, Double longitude) {}
     public record Route(double distanceKm, double durationSeconds, JsonNode geometry) {}
 
     private final RestTemplate client;

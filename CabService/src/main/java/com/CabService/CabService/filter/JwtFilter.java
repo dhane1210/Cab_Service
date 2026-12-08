@@ -2,7 +2,6 @@ package com.CabService.CabService.filter;
 
 import com.CabService.CabService.service.CustomerService;
 import com.CabService.CabService.service.JWTService;
-import com.CabService.CabService.service.UserAuthService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -55,7 +54,14 @@ public class JwtFilter extends OncePerRequestFilter {
                 return;
             }
 
-            if(jwtService.validateToken(token, userDetails)){
+            boolean valid;
+            try {
+                valid = jwtService.validateToken(token, userDetails);
+            } catch (io.jsonwebtoken.JwtException | IllegalArgumentException ex) {
+                response.sendError(401);
+                return;
+            }
+            if (valid) {
                 UsernamePasswordAuthenticationToken authToken =
                         new UsernamePasswordAuthenticationToken(userDetails,null,userDetails.getAuthorities());
                 authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));

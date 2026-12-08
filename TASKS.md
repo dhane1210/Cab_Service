@@ -10,3 +10,5 @@ Frontend integration lives in the [frontend repository](https://github.com/dhane
 
 - [x] Add OSRM Compose profile, route quote API, and configurable distance pricing.
 - [x] Verify the Sri Lanka routing data and map booking flow.
+
+- [x] Validate account and booking inputs and handle invalid sessions and incomplete coordinates with client error responses.

@@ -29,7 +29,8 @@ public class UserAuthService {
             Authentication authentication = authManager.authenticate(
                     new UsernamePasswordAuthenticationToken(customer.getUsername(), customer.getPassword()));
             return authentication.isAuthenticated() ? "Authenticated" : "Fail";
-        } catch (org.springframework.security.core.AuthenticationException ex) {
+        } catch (org.springframework.security.authentication.BadCredentialsException
+                 | org.springframework.security.core.userdetails.UsernameNotFoundException ex) {
             return "Fail";
         }
     }
