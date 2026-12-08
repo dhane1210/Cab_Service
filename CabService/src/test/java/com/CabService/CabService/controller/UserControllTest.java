@@ -21,7 +21,7 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
+@SpringBootTest(classes = com.CabService.CabService.CabServiceApplication.class)
 @AutoConfigureMockMvc
 class UserControllTest {
 
@@ -54,7 +54,7 @@ class UserControllTest {
         // Act and Assert: Simulate the POST request and validate the response
         mockMvc.perform(post("/user/add-user")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(new ObjectMapper().writeValueAsString(customer)))
+                        .content("{\"username\":\"testuser\",\"password\":\"password\",\"role\":\"CUSTOMER\"}"))
                 .andExpect(status().isOk()) // Check status code
                 .andExpect(jsonPath("$.token").value("mockToken")) // Check token
                 .andExpect(jsonPath("$.username").value("testuser")) // Check username
@@ -62,6 +62,7 @@ class UserControllTest {
     }
 
     @Test
+    @org.springframework.security.test.context.support.WithMockUser(roles = "ADMIN")
     public void testGetAllCustomers() throws Exception {
         // Arrange: Create mock customers
         Customer customer1 = new Customer();
@@ -109,7 +110,7 @@ class UserControllTest {
         // Act and Assert: Simulate the POST request and validate the response
         mockMvc.perform(post("/user/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(new ObjectMapper().writeValueAsString(customer)))
+                        .content("{\"username\":\"testuser\",\"password\":\"password\"}"))
                 .andExpect(status().isOk()) // Check status code
                 .andExpect(jsonPath("$.token").value("newMockToken")) // Check token
                 .andExpect(jsonPath("$.username").value("testuser")) // Check username
@@ -129,12 +130,13 @@ class UserControllTest {
         // Act and Assert: Simulate the POST request and validate the error response
         mockMvc.perform(post("/user/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(new ObjectMapper().writeValueAsString(customer)))
+                        .content("{\"username\":\"testuser\",\"password\":\"wrongpassword\"}"))
                 .andExpect(status().isUnauthorized()) // Check status code
                 .andExpect(jsonPath("$.error").value("Invalid credentials")); // Check error message
     }
 
     @Test
+    @org.springframework.security.test.context.support.WithMockUser(roles = "ADMIN")
     public void testCheckSession_Success() throws Exception {
         // Arrange: Mock the behavior of jwtService.extractUserName()
         when(jwtService.extractUserName("mockToken")).thenReturn("testuser");

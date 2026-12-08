@@ -15,17 +15,14 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
 
     List<Booking> findByCustomer_CustomerId(int customerId);
 
-    @Query("SELECT b FROM Booking b WHERE b.customer.customerId = :customerId AND b.status = 'Active'")
-    Booking findActiveBookingByCustomer(@Param("customerId") int customerId);
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select b from Booking b where b.bookingId = :id")
+    java.util.Optional<Booking> lockById(@Param("id") int id);
 
+    java.util.Optional<Booking> findByAssignedDriver_DriverIdAndStatusIn(
+            int driverId, java.util.Collection<com.CabService.CabService.model.BookingStatus> statuses);
 
-    @Query("SELECT b FROM Booking b WHERE b.assignedDriver.driverId = :driverId AND b.status = 'Assigned'")
-    Booking findAssignedBookingByDriver(@Param("driverId") int driverId);
-
-    List<Booking> findAll();
-
-    Booking findByBookingId(int bookingId);
-
-    @Query("SELECT DISTINCT b.assignedDriver FROM Booking b WHERE b.status = 'Active'")
-    List<Driver> findDriversAssignedToActiveBookings();
+    @Query("select distinct b.assignedDriver from Booking b where b.status in :statuses")
+    List<Driver> findDriversAssignedToActiveBookings(
+            @Param("statuses") java.util.Collection<com.CabService.CabService.model.BookingStatus> statuses);
 }

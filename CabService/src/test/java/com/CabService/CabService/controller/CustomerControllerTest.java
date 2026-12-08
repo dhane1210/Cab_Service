@@ -22,7 +22,7 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
+@SpringBootTest(classes = com.CabService.CabService.CabServiceApplication.class)
 @AutoConfigureMockMvc
 public class CustomerControllerTest {
 
@@ -37,7 +37,6 @@ public class CustomerControllerTest {
     public void testAddBooking_Success() throws Exception {
         // Arrange: Create a mock BookingRequest object
         BookingRequest bookingRequest = new BookingRequest();
-        bookingRequest.setCustomerId(1);
         bookingRequest.setStartLocation("Location A");
         bookingRequest.setEndLocation("Location B");
         bookingRequest.setDistance(10.0);
@@ -58,7 +57,6 @@ public class CustomerControllerTest {
     public void testAddBooking_Error() throws Exception {
         // Arrange: Create a mock BookingRequest object
         BookingRequest bookingRequest = new BookingRequest();
-        bookingRequest.setCustomerId(1);
         bookingRequest.setStartLocation("Location A");
         bookingRequest.setEndLocation("Location B");
         bookingRequest.setDistance(10.0);
@@ -71,7 +69,7 @@ public class CustomerControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(new ObjectMapper().writeValueAsString(bookingRequest)))
                 .andExpect(status().isInternalServerError()) // Check status code
-                .andExpect(content().string("Failed to add booking")); // Check error message
+                .andExpect(content().string("Internal server error")); // Check error message
     }
 
 
@@ -84,7 +82,7 @@ public class CustomerControllerTest {
         // Act and Assert: Simulate the DELETE request and validate the response
         mockMvc.perform(delete("/customer/delete-booking/1"))
                 .andExpect(status().isOk()) // Check status code
-                .andExpect(content().string("Booking deleted successfully")); // Check response body
+                .andExpect(content().string("Booking cancelled successfully")); // Check response body
     }
 
     @Test
@@ -96,7 +94,7 @@ public class CustomerControllerTest {
         // Act and Assert: Simulate the DELETE request and validate the error response
         mockMvc.perform(delete("/customer/delete-booking/1"))
                 .andExpect(status().isInternalServerError()) // Check status code
-                .andExpect(content().string("Failed to delete booking")); // Check error message
+                .andExpect(content().string("Internal server error")); // Check error message
     }
 
     @Test
@@ -105,11 +103,11 @@ public class CustomerControllerTest {
         // Arrange: Create mock bookings
         Booking booking1 = new Booking();
         booking1.setBookingId(1);
-        booking1.setStatus("Pending");
+        booking1.setStatus(com.CabService.CabService.model.BookingStatus.PENDING);
 
         Booking booking2 = new Booking();
         booking2.setBookingId(2);
-        booking2.setStatus("Accepted");
+        booking2.setStatus(com.CabService.CabService.model.BookingStatus.ACCEPTED);
 
         List<Booking> mockBookings = Arrays.asList(booking1, booking2);
 
@@ -120,9 +118,9 @@ public class CustomerControllerTest {
         mockMvc.perform(get("/customer/view-bookings/1"))
                 .andExpect(status().isOk()) // Check status code
                 .andExpect(jsonPath("$[0].bookingId").value(1)) // Check first booking's ID
-                .andExpect(jsonPath("$[0].status").value("Pending")) // Check first booking's status
+                .andExpect(jsonPath("$[0].status").value("PENDING")) // Check first booking's status
                 .andExpect(jsonPath("$[1].bookingId").value(2)) // Check second booking's ID
-                .andExpect(jsonPath("$[1].status").value("Accepted")); // Check second booking's status
+                .andExpect(jsonPath("$[1].status").value("ACCEPTED")); // Check second booking's status
     }
 
     @Test
@@ -146,7 +144,7 @@ public class CustomerControllerTest {
         // Act and Assert: Simulate the PUT request and validate the error response
         mockMvc.perform(put("/customer/finalize-booking/1"))
                 .andExpect(status().isInternalServerError()) // Check status code
-                .andExpect(content().string("Failed to finalize booking")); // Check error message
+                .andExpect(content().string("Internal server error")); // Check error message
     }
 
     @Test
@@ -155,8 +153,8 @@ public class CustomerControllerTest {
         // Arrange: Create a mock Bill object
         Bill bill = new Bill();
         bill.setBillId(1);
-        bill.setBaseFare(100.0);
-        bill.setTotalAmount(120.0);
+        bill.setBaseFare(java.math.BigDecimal.valueOf(100.0));
+        bill.setTotalAmount(java.math.BigDecimal.valueOf(120.0));
 
         // Mock the behavior of customerService.getBill()
         when(customerService.getBill(1)).thenReturn(bill);

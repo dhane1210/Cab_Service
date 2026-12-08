@@ -17,10 +17,7 @@ public class UserAuthService {
     @Autowired
     private AuthenticationManager authManager;
 
-    @Autowired
-    private JWTService jwtService;
-
-    private static BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(12);
+    private static final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(12);
 
     public Customer addUser(Customer customer) {
         customer.setPassword(encoder.encode(customer.getPassword()));
@@ -28,22 +25,13 @@ public class UserAuthService {
     }
 
     public String verify(Customer customer) {
-        Authentication authentication =
-                authManager.authenticate(new UsernamePasswordAuthenticationToken(customer.getUsername(), customer.getPassword()));
-
-        if (authentication.isAuthenticated()) {
-            String role = authentication.getAuthorities().iterator().next().getAuthority();
-
-            if ("ROLE_ADMIN".equals(role)) {
-            
-                return "redirect:admin-ui";
-            }
-
-  
-            return jwtService.generateToken(customer.getUsername(), role);  
+        try {
+            Authentication authentication = authManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(customer.getUsername(), customer.getPassword()));
+            return authentication.isAuthenticated() ? "Authenticated" : "Fail";
+        } catch (org.springframework.security.authentication.BadCredentialsException
+                 | org.springframework.security.core.userdetails.UsernameNotFoundException ex) {
+            return "Fail";
         }
-
-        return "Fail";
     }
-
 }

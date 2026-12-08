@@ -6,6 +6,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import org.springframework.web.server.ResponseStatusException;
+import static org.springframework.http.HttpStatus.CONFLICT;
+import static org.springframework.http.HttpStatus.NOT_FOUND;
+import static com.CabService.CabService.model.BookingStatus.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -59,7 +63,7 @@ public class AdminService {
 
 
         driver.setAssignedCar(car); // Set car for driver
-        driver.setAvailable(false);  // Mark driver as unavailable
+        driver.setAvailable(true);
         car.setAvailable(false);    // Mark car as unavailable
 
         // Save the updates
@@ -75,13 +79,13 @@ public class AdminService {
         List<Driver> drivers = driverRepository.findAll();
 
         // Fetch drivers assigned to active bookings
-        List<Driver> assignedDrivers = bookingRepository.findDriversAssignedToActiveBookings();
+        List<Driver> assignedDrivers = bookingRepository.findDriversAssignedToActiveBookings(List.of(ACCEPTED, VERIFIED));
 
         // Update driver availability
         for (Driver driver : drivers) {
             boolean isAssigned = assignedDrivers.stream()
                     .anyMatch(assignedDriver -> assignedDriver.getDriverId() == driver.getDriverId());
-            driver.setAvailable(!isAssigned);
+            driver.setAvailable(driver.isAvailable() && driver.getAssignedCar() != null && !isAssigned);
         }
 
         return drivers;
@@ -135,20 +139,20 @@ public class AdminService {
         return bookingRepository.findAll(); // Fetch all bookings from the database
     }
 
+    @org.springframework.transaction.annotation.Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public String acceptBooking(int bookingId) {
-        // Find the booking by ID
-        Booking booking = bookingRepository.findById(bookingId)
-                .orElseThrow(() -> new RuntimeException("Booking not found"));
-
-        // Check if the booking is already accepted
-        if ("Accepted".equals(booking.getStatus())) {
-            return "Booking is already accepted";
+        Booking booking = bookingRepository.lockById(bookingId).orElseThrow(
+                () -> new ResponseStatusException(NOT_FOUND, "Booking not found"));
+        if (booking.getStatus() != PENDING) {
+            throw new ResponseStatusException(CONFLICT, "Only pending bookings can be accepted");
         }
-
-        // Update the status to "Accepted"
-        booking.setStatus("Accepted");
-        bookingRepository.save(booking);
-
+        Driver driver = driverRepository.lockById(booking.getAssignedDriver().getDriverId()).orElseThrow();
+        if (!driver.isAvailable() || driver.getAssignedCar() == null
+                || bookingRepository.findByAssignedDriver_DriverIdAndStatusIn(
+                        driver.getDriverId(), List.of(ACCEPTED, VERIFIED)).isPresent()) {
+            throw new ResponseStatusException(CONFLICT, "Driver unavailable");
+        }
+        booking.setStatus(ACCEPTED);
         return "Booking accepted successfully";
     }
 }

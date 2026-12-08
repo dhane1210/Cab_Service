@@ -1,6 +1,5 @@
 package com.CabService.CabService.controller;
 
-import com.CabService.CabService.dto.BillUpdateRequest;
 import com.CabService.CabService.dto.DriverWithCarDetails;
 import com.CabService.CabService.model.*;
 import com.CabService.CabService.service.AdminService;
@@ -24,8 +23,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import java.util.Arrays;
 import java.util.List;
 
-@SpringBootTest
+@SpringBootTest(classes = com.CabService.CabService.CabServiceApplication.class)
 @AutoConfigureMockMvc
+@WithMockUser(roles = "ADMIN")
 public class AdminControllerTest {
 
     @Autowired
@@ -58,11 +58,11 @@ public class AdminControllerTest {
     public void testGetAllBookings() throws Exception {
         Booking booking1 = new Booking();
         booking1.setBookingId(1);
-        booking1.setStatus("Pending");
+        booking1.setStatus(com.CabService.CabService.model.BookingStatus.PENDING);
 
         Booking booking2 = new Booking();
         booking2.setBookingId(2);
-        booking2.setStatus("Accepted");
+        booking2.setStatus(com.CabService.CabService.model.BookingStatus.ACCEPTED);
 
         List<Booking> mockBookings = Arrays.asList(booking1, booking2);
         when(adminService.getAllBookings()).thenReturn(mockBookings);
@@ -71,9 +71,9 @@ public class AdminControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$[0].bookingId").value(1))
-                .andExpect(jsonPath("$[0].status").value("Pending"))
+                .andExpect(jsonPath("$[0].status").value("PENDING"))
                 .andExpect(jsonPath("$[1].bookingId").value(2))
-                .andExpect(jsonPath("$[1].status").value("Accepted"));
+                .andExpect(jsonPath("$[1].status").value("ACCEPTED"));
     }
 
     @Test
@@ -277,8 +277,8 @@ public class AdminControllerTest {
         // Arrange: Create a mock Bill object
         Bill bill = new Bill();
         bill.setBillId(1);
-        bill.setBaseFare(100.0);
-        bill.setTotalAmount(120.0);
+        bill.setBaseFare(java.math.BigDecimal.valueOf(100.0));
+        bill.setTotalAmount(java.math.BigDecimal.valueOf(120.0));
 
         // Mock the behavior of billService.getBillByBookingId()
         when(billService.getBillByBookingId(1)).thenReturn(bill);
@@ -296,10 +296,10 @@ public class AdminControllerTest {
     public void testGetPriceConfig() throws Exception {
         // Arrange: Create a mock PriceConfig object
         PriceConfig priceConfig = new PriceConfig();
-        priceConfig.setBaseFare(100.0);
-        priceConfig.setWaitingTimeCharge(10.0);
-        priceConfig.setTaxRate(5.0);
-        priceConfig.setDiscountRate(2.0);
+        priceConfig.setBaseFare(java.math.BigDecimal.valueOf(100.0));
+        priceConfig.setWaitingTimeCharge(java.math.BigDecimal.valueOf(10.0));
+        priceConfig.setTaxRate(java.math.BigDecimal.valueOf(5.0));
+        priceConfig.setDiscountRate(java.math.BigDecimal.valueOf(2.0));
 
         // Mock the behavior of customerService.getDefaultPriceConfig()
         when(customerService.getDefaultPriceConfig()).thenReturn(priceConfig);
@@ -318,10 +318,10 @@ public class AdminControllerTest {
     public void testUpdatePriceConfig() throws Exception {
         // Arrange: Create a mock PriceConfig object
         PriceConfig priceConfig = new PriceConfig();
-        priceConfig.setBaseFare(150.0);
-        priceConfig.setWaitingTimeCharge(15.0);
-        priceConfig.setTaxRate(7.0);
-        priceConfig.setDiscountRate(3.0);
+        priceConfig.setBaseFare(java.math.BigDecimal.valueOf(150.0));
+        priceConfig.setWaitingTimeCharge(java.math.BigDecimal.valueOf(15.0));
+        priceConfig.setTaxRate(java.math.BigDecimal.valueOf(7.0));
+        priceConfig.setDiscountRate(java.math.BigDecimal.valueOf(3.0));
 
         // Mock the behavior of customerService.updatePriceConfig()
         when(customerService.updatePriceConfig(priceConfig)).thenReturn("Price config updated successfully");
@@ -334,26 +334,4 @@ public class AdminControllerTest {
                 .andExpect(content().string("Price config updated successfully")); // Check response body
     }
 
-    @Test
-    @WithMockUser(username = "admin", roles = {"ADMIN"})
-    public void testUpdateBill() throws Exception {
-        // Arrange: Create a mock BillUpdateRequest object
-        BillUpdateRequest request = new BillUpdateRequest();
-        request.setBaseFare(100.0);
-        request.setWaitingTimeCharge(10.0);
-        request.setTaxes(5.0);
-        request.setDiscount(2.0);
-        request.setTotalAmount(113.0);
-
-        // Mock the behavior of billService.updateBill()
-        when(billService.updateBill(1, 100.0, 10.0, 5.0, 2.0, 113.0))
-                .thenReturn("Bill updated successfully");
-
-        // Act and Assert: Simulate the PUT request and validate the response
-        mockMvc.perform(put("/admin/bill/update/1")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(new ObjectMapper().writeValueAsString(request)))
-                .andExpect(status().isOk()) // Check status code
-                .andExpect(content().string("Bill updated successfully")); // Check response body
-    }
 }

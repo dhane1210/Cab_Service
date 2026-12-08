@@ -14,7 +14,8 @@ import java.util.function.Function;
 @Service
 public class JWTService {
 
-    private final String secretKey = "NF7rINhTciWgUTgE9wExt6lF630dmk+VvROp6Tdrmgw=";
+    @org.springframework.beans.factory.annotation.Value("${app.jwt.secret}")
+    private String secretKey;
 
     public String generateToken(String username, String role) {
         return Jwts.builder()

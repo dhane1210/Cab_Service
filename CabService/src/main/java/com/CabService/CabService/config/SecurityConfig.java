@@ -34,38 +34,17 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable) // Disable CSRF (not needed for stateless APIs)
                 .cors(Customizer.withDefaults()) // Enable CORS with default configuration
                 .authorizeHttpRequests(auth -> auth
-                        // Public endpoints (no authentication required)
-                        .requestMatchers(
-                                "/user/add-user",
-                                "/customer/api/reviews",
-                                "/admin/bill/update/{bookingId}",
-                                "/customer/add-booking",
-                                "/admin/price-config",
-                                "/admin/bill/{bookingId}",
-                                "/admin/all-bookings",
-                                "/admin/drivers-with-availability",
-                                "/user/login",
-                                "/user/check-session",
-                                "/user/get-all-customer",
-                                "/admin/assigned-drivers",
-                                "/admin/accept-booking/{bookingId}",
-                                "/admin/drivers-with-cars",
-                                "/admin/available-drivers-withoutCar",
-                                "/admin/available-cars"
-                        ).permitAll()
-
-                        // Customer-specific endpoints
-                        .requestMatchers("/add-booking", "/bookings/**")
-                        .hasRole("CUSTOMER")
-
-                        // Admin-specific endpoints
-                        .requestMatchers("/admin/**")
-                        .hasRole("ADMIN")
-
-                        // All other endpoints require authentication
+                        .requestMatchers("/actuator/health", "/actuator/health/readiness").permitAll()
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/user/add-user", "/user/login").permitAll()
+                        .requestMatchers("/admin/**", "/user/get-all-customer").hasRole("ADMIN")
+                        .requestMatchers("/customer/**").hasRole("CUSTOMER")
+                        .requestMatchers("/driver/**").hasRole("DRIVER")
                         .anyRequest()
                         .authenticated()
                 )
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(
+                        (request, response, ex) -> response.sendError(401)))
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS) // Stateless session
                 )

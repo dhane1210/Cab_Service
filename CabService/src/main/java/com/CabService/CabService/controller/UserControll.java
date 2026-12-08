@@ -26,16 +26,31 @@ public class UserControll {
     @Autowired
     private UserAuthService userAuthService;
 
+    record AccountResponse(int customerId, String username, String role, Integer driverId) {
+        static AccountResponse from(Customer account) {
+            Integer driverId = account.getDriver() == null ? null : account.getDriver().getDriverId();
+            return new AccountResponse(account.getCustomerId(), account.getUsername(), account.getRole(), driverId);
+        }
+    }
+
     @PostMapping("/add-user")
     public ResponseEntity<Map<String, String>> addCustomer(@RequestBody Customer customer) {
-        String role;
-        if ("admin".equals(customer.getUsername()) && "admin".equals(customer.getPassword())) {
-            role = "ADMIN"; 
-        } else {
-            role = "CUSTOMER"; 
+        if (!validCredentials(customer) || tooLong(customer.getAddress())
+                || tooLong(customer.getPhone()) || tooLong(customer.getNic())) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Enter a username and password. Profile fields must be at most 255 characters and passwords at most 72 UTF-8 bytes.");
         }
-        customer.setRole(role); 
-        Customer savedCustomer = userAuthService.addUser(customer); 
+        customer.setUsername(customer.getUsername().strip());
+        String role = "CUSTOMER";
+        customer.setDriver(null);
+        customer.setCustomerId(0);
+        customer.setRole(role);
+        Customer savedCustomer;
+        try {
+            savedCustomer = userAuthService.addUser(customer);
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.CONFLICT, "Username already in use");
+        }
 
         String token = jwtService.generateToken(customer.getUsername(), role);
 
@@ -49,12 +64,27 @@ public class UserControll {
     }
 
     @GetMapping("/get-all-customer")
-    public List<Customer> getCustomers() {
-        return customerService.getCustomer();
+    public List<AccountResponse> getCustomers() {
+        return customerService.getCustomer().stream().map(AccountResponse::from).toList();
+    }
+
+    private boolean validCredentials(Customer customer) {
+        return customer.getUsername() != null && !customer.getUsername().isBlank()
+                && !tooLong(customer.getUsername().strip()) && customer.getPassword() != null
+                && !customer.getPassword().isBlank()
+                && customer.getPassword().getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 72;
+    }
+
+    private boolean tooLong(String value) {
+        return value != null && value.codePointCount(0, value.length()) > 255;
     }
 
     @PostMapping("/login")
     public ResponseEntity<Map<String, String>> login(@RequestBody Customer customer) {
+        if (!validCredentials(customer)) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Enter a valid username and password"));
+        }
+        customer.setUsername(customer.getUsername().strip());
         String token = userAuthService.verify(customer);
         if (token.equals("Fail")) {
             return ResponseEntity.status(401).body(Map.of("error", "Invalid credentials"));
@@ -64,7 +94,7 @@ public class UserControll {
         Customer loggedInUser = customerService.getCustomerByUsername(customer.getUsername())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-   
+
         String newToken = jwtService.generateToken(loggedInUser.getUsername(), loggedInUser.getRole());
 
 
@@ -82,12 +112,12 @@ public class UserControll {
 
             String username = jwtService.extractUserName(token.replace("Bearer ", ""));
 
- 
+
             Customer customer = customerService.getCustomerByUsername(username)
                     .orElseThrow(() -> new RuntimeException("User not found"));
 
- 
-            return ResponseEntity.ok(customer);
+
+            return ResponseEntity.ok(AccountResponse.from(customer));
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
         }

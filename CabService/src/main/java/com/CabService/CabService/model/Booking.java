@@ -12,10 +12,16 @@ public class Booking {
     private int bookingId;
 
     private String startLocation;
+    private Double pickupLatitude;
+    private Double pickupLongitude;
     private String endLocation;
     private double distance;
-    private double fare;
-    private String status;
+    @Column(precision = 19, scale = 2)
+    private java.math.BigDecimal fare;
+    @Enumerated(EnumType.STRING)
+    @org.hibernate.annotations.JdbcTypeCode(java.sql.Types.VARCHAR)
+    @Column(length = 32, nullable = false)
+    private BookingStatus status;
     private double waitingTime;
     @OneToOne(mappedBy = "booking", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JsonManagedReference
