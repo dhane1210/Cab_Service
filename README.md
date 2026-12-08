@@ -6,22 +6,24 @@ A Spring Boot backend for cab bookings. Customers request a driver, admins accep
 
 ## Run the demo
 
-Install Java 17, Docker Compose, and OpenSSL. From the repository root, run the following in one shell. Keep the same MySQL passwords when restarting with an existing Compose volume.
+Install Docker with Compose v2. From the repository root, run the following.
 
 ```bash
-export DB_URL='jdbc:mysql://127.0.0.1:3306/cab_demo'
-export DB_USERNAME=cab
-export DB_PASSWORD="$(openssl rand -hex 16)"
-export DEMO_MYSQL_ROOT_PASSWORD="$(openssl rand -hex 16)"
-export JWT_SECRET="$(openssl rand -base64 32)"
-export DEMO_ADMIN_PASSWORD="$(openssl rand -hex 16)"
-export DEMO_DRIVER_PASSWORD="$(openssl rand -hex 16)"
-
-docker compose up -d --wait
-(cd CabService && SPRING_PROFILES_ACTIVE=demo ./mvnw spring-boot:run)
+cp .env.example .env
+docker compose up --build -d --wait
 ```
 
-Open [Swagger UI](http://localhost:8080/swagger-ui.html). Flyway creates the schema and initial pricing in a fresh database. The demo profile binds the app to localhost and creates the fictional accounts `demo-admin` and `demo-driver` using the passwords from the environment. The default profile expects an external database and signing key.
+Open [Swagger UI](http://localhost:8080/swagger-ui.html). Compose builds the backend with Java 17, waits for MySQL, and runs the backend as a non-root user. Flyway applies the schema and initial pricing. The demo logins are `demo-admin` and `demo-driver`, with their local passwords in `.env`.
+
+The backend is published only on localhost. MySQL is reachable through the Compose network. Set `CAB_PORT` in `.env` if port 8080 is occupied. Keep the same MySQL credentials when restarting with an existing volume. Change the example credentials for any shared deployment.
+
+```bash
+docker compose ps
+docker compose logs -f backend
+docker compose down
+```
+
+Stopping the stack preserves data in its named volume. For a disposable demo reset, `docker compose down -v` deletes that volume and all demo bookings.
 
 ## Try a booking
 
@@ -74,6 +76,6 @@ Bookings progress through `PENDING → ACCEPTED → VERIFIED → FINALIZED`. Cus
 
 ## Development workflow
 
-Create a short-lived branch from `master`, open a pull request, and squash-merge once **Build and test** passes. GitHub Actions runs the Maven suite with disposable MySQL. To run the suite locally, point the three `DB_*` variables at a dedicated MySQL test database, supply `JWT_SECRET`, and run `cd CabService && ./mvnw -B verify`.
+Create a short-lived branch from `master`, open a pull request, and squash-merge once **Build and test** passes. GitHub Actions runs the Maven suite with disposable MySQL and smoke-tests the Docker Compose stack. To run the Maven suite on the host, start a dedicated MySQL test instance reachable from the host, point the three `DB_*` variables at a dedicated MySQL test database, supply `JWT_SECRET`, and run `cd CabService && ./mvnw -B verify`.
 
 This release targets a fresh schema. Use a separate database for old installations. Before making the repository public, rotate any real historical credentials and audit all reachable Git refs for sensitive data.
