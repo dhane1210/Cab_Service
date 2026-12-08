@@ -58,7 +58,16 @@ public class CustomerService implements UserDetailsService {
             throw new ResponseStatusException(BAD_REQUEST, "Enter locations, positive distance and nonnegative waiting time");
         }
 
+        Double pickupLatitude = bookingRequest.getPickupLatitude();
+        Double pickupLongitude = bookingRequest.getPickupLongitude();
+        if ((pickupLatitude != null || pickupLongitude != null)
+                && !TripTrackingService.validCoordinates(pickupLatitude, pickupLongitude)) {
+            throw new ResponseStatusException(BAD_REQUEST, "Provide valid pickup latitude and longitude together");
+        }
+
         Booking booking = new Booking();
+        booking.setPickupLatitude(pickupLatitude);
+        booking.setPickupLongitude(pickupLongitude);
         booking.setAssignedDriver(driver);
         booking.setCustomer(customer);
         booking.setStartLocation(bookingRequest.getStartLocation());

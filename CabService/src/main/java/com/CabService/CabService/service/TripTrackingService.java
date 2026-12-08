@@ -26,6 +26,9 @@ public class TripTrackingService {
 
     public record Location(Double latitude, Double longitude, Instant recordedAt) {}
 
+    public record TrackingResponse(Double latitude, Double longitude, Instant recordedAt,
+                                   Double straightLineDistanceToPickupMeters) {}
+
     @Transactional
     public void update(int bookingId, Location location) {
         Booking booking = findAndLock(bookingId);
@@ -55,7 +58,7 @@ public class TripTrackingService {
     }
 
     @Transactional
-    public Location read(int bookingId) {
+    public TrackingResponse read(int bookingId) {
         Booking booking = findAndLock(bookingId);
         if (booking.getCustomer().getCustomerId() != accounts.currentCustomer().getCustomerId()) {
             throw new ResponseStatusException(FORBIDDEN, "Booking belongs to another customer");
@@ -65,7 +68,13 @@ public class TripTrackingService {
         if (location == null) {
             throw new ResponseStatusException(NOT_FOUND, "Driver location has not been shared");
         }
-        return location;
+        Double distance = null;
+        if (booking.getPickupLatitude() != null) {
+            distance = jdbc.queryForObject(
+                    "select ST_Distance_Sphere(POINT(?, ?), POINT(?, ?))", Double.class,
+                    location.longitude(), location.latitude(), booking.getPickupLongitude(), booking.getPickupLatitude());
+        }
+        return new TrackingResponse(location.latitude(), location.longitude(), location.recordedAt(), distance);
     }
 
     private Booking findAndLock(int bookingId) {

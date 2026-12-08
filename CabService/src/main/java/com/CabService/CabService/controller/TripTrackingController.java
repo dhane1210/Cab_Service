@@ -19,7 +19,7 @@ public class TripTrackingController {
     }
 
     @GetMapping("/customer/bookings/{bookingId}/location")
-    public TripTrackingService.Location read(@PathVariable int bookingId) {
+    public TripTrackingService.TrackingResponse read(@PathVariable int bookingId) {
         return tracking.read(bookingId);
     }
 }

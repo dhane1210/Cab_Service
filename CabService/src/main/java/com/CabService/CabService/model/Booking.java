@@ -12,6 +12,8 @@ public class Booking {
     private int bookingId;
 
     private String startLocation;
+    private Double pickupLatitude;
+    private Double pickupLongitude;
     private String endLocation;
     private double distance;
     @Column(precision = 19, scale = 2)
