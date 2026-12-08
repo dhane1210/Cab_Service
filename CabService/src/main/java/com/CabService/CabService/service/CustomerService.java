@@ -48,17 +48,14 @@ public class CustomerService implements UserDetailsService {
     @Transactional
     public String addBooking(BookingRequest bookingRequest) {
  
-        Driver driver = driverRepository.findById(bookingRequest.getDriverId())
-                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Driver not found"));
-        Customer customer = currentCustomer();
-        if (!driver.isAvailable() || driver.getAssignedCar() == null) {
-            throw new ResponseStatusException(CONFLICT, "Driver unavailable");
-        }
         if (bookingRequest.getStartLocation() == null || bookingRequest.getStartLocation().isBlank()
                 || bookingRequest.getEndLocation() == null || bookingRequest.getEndLocation().isBlank()
+                || bookingRequest.getStartLocation().strip().length() > 255
+                || bookingRequest.getEndLocation().strip().length() > 255
+                || bookingRequest.getDriverId() <= 0
                 || !Double.isFinite(bookingRequest.getDistance()) || bookingRequest.getDistance() <= 0
                 || !Double.isFinite(bookingRequest.getWaitingTime()) || bookingRequest.getWaitingTime() < 0) {
-            throw new ResponseStatusException(BAD_REQUEST, "Enter locations, positive distance and nonnegative waiting time");
+            throw new ResponseStatusException(BAD_REQUEST, "Choose a driver and enter locations up to 255 characters, positive distance and nonnegative waiting time");
         }
 
         Double pickupLatitude = bookingRequest.getPickupLatitude();
@@ -68,13 +65,19 @@ public class CustomerService implements UserDetailsService {
             throw new ResponseStatusException(BAD_REQUEST, "Provide valid pickup latitude and longitude together");
         }
 
+        Driver driver = driverRepository.findById(bookingRequest.getDriverId())
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Driver not found"));
+        Customer customer = currentCustomer();
+        if (!driver.isAvailable() || driver.getAssignedCar() == null) {
+            throw new ResponseStatusException(CONFLICT, "Driver unavailable");
+        }
         Booking booking = new Booking();
         booking.setPickupLatitude(pickupLatitude);
         booking.setPickupLongitude(pickupLongitude);
         booking.setAssignedDriver(driver);
         booking.setCustomer(customer);
-        booking.setStartLocation(bookingRequest.getStartLocation());
-        booking.setEndLocation(bookingRequest.getEndLocation());
+        booking.setStartLocation(bookingRequest.getStartLocation().strip());
+        booking.setEndLocation(bookingRequest.getEndLocation().strip());
         double distance = bookingRequest.getDistance();
         if (bookingRequest.getDropoffLatitude() != null || bookingRequest.getDropoffLongitude() != null) {
             if (pickupLatitude == null || bookingRequest.getDropoffLatitude() == null || bookingRequest.getDropoffLongitude() == null) {

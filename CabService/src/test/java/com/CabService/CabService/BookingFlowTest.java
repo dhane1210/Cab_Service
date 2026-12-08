@@ -38,6 +38,20 @@ class BookingFlowTest {
         String adminToken = bearer(account("ADMIN", null));
         String driverToken = bearer(account("DRIVER", driver));
         String ownerToken = bearer(owner);
+        mvc.perform(post("/user/add-user")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {"username":"profile-test","password":"test-password","address":"%s"}
+                            """.formatted("x".repeat(256))))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/user/check-session").header("Authorization", "Bearer invalid"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/customer/route-quote").header("Authorization", ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {"pickup":{"longitude":79.8612},"dropoff":{"latitude":6.9280,"longitude":79.8620}}
+                            """))
+                .andExpect(status().isBadRequest());
         mvc.perform(get("/admin/all-bookings")).andExpect(status().isUnauthorized());
         mvc.perform(get("/customer/available-drivers")).andExpect(status().isUnauthorized());
         mvc.perform(get("/customer/available-drivers").header("Authorization", driverToken))

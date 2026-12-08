@@ -35,11 +35,12 @@ public class UserControll {
 
     @PostMapping("/add-user")
     public ResponseEntity<Map<String, String>> addCustomer(@RequestBody Customer customer) {
-        if (customer.getUsername() == null || customer.getUsername().isBlank()
-                || customer.getPassword() == null || customer.getPassword().isBlank()
-                || customer.getPassword().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
-            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid username or password");
+        if (!validCredentials(customer) || tooLong(customer.getAddress())
+                || tooLong(customer.getPhone()) || tooLong(customer.getNic())) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Enter a username and password. Profile fields must be at most 255 characters and passwords at most 72 UTF-8 bytes.");
         }
+        customer.setUsername(customer.getUsername().strip());
         String role = "CUSTOMER";
         customer.setDriver(null);
         customer.setCustomerId(0);
@@ -67,8 +68,23 @@ public class UserControll {
         return customerService.getCustomer().stream().map(AccountResponse::from).toList();
     }
 
+    private boolean validCredentials(Customer customer) {
+        return customer.getUsername() != null && !customer.getUsername().isBlank()
+                && !tooLong(customer.getUsername().strip()) && customer.getPassword() != null
+                && !customer.getPassword().isBlank()
+                && customer.getPassword().getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 72;
+    }
+
+    private boolean tooLong(String value) {
+        return value != null && value.codePointCount(0, value.length()) > 255;
+    }
+
     @PostMapping("/login")
     public ResponseEntity<Map<String, String>> login(@RequestBody Customer customer) {
+        if (!validCredentials(customer)) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Enter a valid username and password"));
+        }
+        customer.setUsername(customer.getUsername().strip());
         String token = userAuthService.verify(customer);
         if (token.equals("Fail")) {
             return ResponseEntity.status(401).body(Map.of("error", "Invalid credentials"));
