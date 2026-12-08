@@ -34,6 +34,7 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable) // Disable CSRF (not needed for stateless APIs)
                 .cors(Customizer.withDefaults()) // Enable CORS with default configuration
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/actuator/health", "/actuator/health/readiness").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/user/add-user", "/user/login").permitAll()
                         .requestMatchers("/admin/**", "/user/get-all-customer").hasRole("ADMIN")
