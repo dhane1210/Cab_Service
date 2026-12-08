@@ -38,6 +38,8 @@ public class CustomerService implements UserDetailsService {
 
     @Autowired
     private BillRepository billRepository;
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbc;
 
 
     @Transactional
@@ -131,6 +133,7 @@ public class CustomerService implements UserDetailsService {
         booking.setBill(bill);
         booking.setFare(bill.getTotalAmount());
         booking.setStatus(FINALIZED);
+        jdbc.update("delete from booking_location where booking_id = ?", bookingId);
         return "Booking finalized successfully";
     }
 
