@@ -1,0 +1,1 @@
+ALTER TABLE price_config ADD COLUMN price_per_km DECIMAL(19,4) NOT NULL DEFAULT 100.00;

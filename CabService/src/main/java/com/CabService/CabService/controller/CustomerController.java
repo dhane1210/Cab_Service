@@ -4,6 +4,7 @@ import com.CabService.CabService.dto.BookingRequest;
 import com.CabService.CabService.model.Bill;
 import com.CabService.CabService.model.Booking;
 import com.CabService.CabService.service.CustomerService;
+import com.CabService.CabService.service.RoutingService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,6 +18,13 @@ public class CustomerController {
     @Autowired
     private CustomerService customerService;
 
+
+    public record RouteRequest(RoutingService.Point pickup, RoutingService.Point dropoff) {}
+
+    @PostMapping("/route-quote")
+    public CustomerService.RouteQuote routeQuote(@RequestBody RouteRequest request) {
+        return customerService.quote(request.pickup(), request.dropoff());
+    }
 
     @GetMapping("/available-drivers")
     public List<CustomerService.AvailableDriver> availableDrivers() {

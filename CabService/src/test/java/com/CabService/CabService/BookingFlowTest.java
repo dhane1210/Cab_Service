@@ -72,6 +72,7 @@ class BookingFlowTest {
         competing.setAssignedDriver(driver);
         competing.setStatus(BookingStatus.PENDING);
         competing.setWaitingTime(5);
+        competing.setDistance(10);
         competing.setPickupLatitude(6.9280);
         competing.setPickupLongitude(79.8620);
         int originalId = bookings.findByCustomer_CustomerId(owner.getCustomerId()).get(0).getBookingId();
@@ -129,7 +130,7 @@ class BookingFlowTest {
         mvc.perform(get("/customer/view-bill/{id}", bookingId).header("Authorization", bearer(stranger)))
                 .andExpect(status().isForbidden());
         mvc.perform(get("/customer/view-bill/{id}", bookingId).header("Authorization", ownerToken))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.totalAmount").value(115.0));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalAmount").value(1165.0));
     }
 
     private int acceptOneOfTwoBookings(int first, int second, String adminToken) throws Exception {

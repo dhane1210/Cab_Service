@@ -37,7 +37,7 @@ Stopping the stack preserves data in its named volume. For a disposable demo res
 
 4. Use the admin token to call `PUT /admin/accept-booking/{bookingId}`.
 5. Log in as `demo-driver`. Use the driver's token to call `POST /driver/verify-customer` with the driver ID and customer ID as query parameters.
-6. Use the customer token to call `PUT /customer/finalize-booking/{bookingId}`, then `GET /customer/view-bill/{bookingId}`. Initial pricing gives a total of 115.00 for five units of waiting time.
+6. Use the customer token to call `PUT /customer/finalize-booking/{bookingId}`, then `GET /customer/view-bill/{bookingId}`. Initial pricing gives a total of 1165.00 for 10 km and five units of waiting time.
 
 ## Demo live driver tracking
 
@@ -79,3 +79,15 @@ Bookings progress through `PENDING → ACCEPTED → VERIFIED → FINALIZED`. Cus
 Create a short-lived branch from `master`, open a pull request, and squash-merge once **Build and test** passes. GitHub Actions runs the Maven suite with disposable MySQL and smoke-tests the Docker Compose stack. To run the Maven suite on the host, start a dedicated MySQL test instance reachable from the host, point the three `DB_*` variables at a dedicated MySQL test database, supply `JWT_SECRET`, and run `cd CabService && ./mvnw -B verify`.
 
 This release targets a fresh schema. Use a separate database for old installations. Before making the repository public, rotate any real historical credentials and audit all reachable Git refs for sensitive data.
+
+## Local driving routes
+
+Run `bash scripts/prepare_osrm.sh` once to download and prepare the Sri Lanka road extract. Then start the maps profile:
+
+```sh
+docker compose --profile maps up --build -d --wait
+```
+
+The frontend displays OpenStreetMap tiles over the internet and calls the backend for route distance, duration, and a fare estimate. OSRM runs inside Compose. The estimate uses the base fare, price per kilometer, tax, and discount. The final invoice also incorporates waiting charges. Admins can change the kilometer rate in Price Configuration. Manual entry works with the default Compose profile.
+
+Road extract supplied by [Geofabrik](https://download.geofabrik.de/asia/sri-lanka.html), using [OpenStreetMap data](https://www.openstreetmap.org/copyright).

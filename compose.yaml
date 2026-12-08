@@ -11,6 +11,7 @@ services:
       SERVER_ADDRESS: 0.0.0.0
       DB_URL: jdbc:mysql://mysql:3306/cab_demo
       DB_USERNAME: cab
+      OSRM_URL: http://osrm:5000
       DB_PASSWORD: ${DB_PASSWORD:?Copy .env.example to .env}
       JWT_SECRET: ${JWT_SECRET:?Copy .env.example to .env}
       DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:?Copy .env.example to .env}
@@ -23,6 +24,13 @@ services:
       timeout: 3s
       retries: 12
       start_period: 20s
+
+  osrm:
+    image: ghcr.io/project-osrm/osrm-backend@sha256:e1929ae2818226284d7ef007329098a30851c11528ab3712bc9c8d68da78278b
+    profiles: ["maps"]
+    command: ["osrm-routed", "--algorithm", "mld", "/data/sri-lanka.osrm"]
+    volumes:
+      - ./.osrm:/data:ro
 
   mysql:
     image: mysql:8.0.44

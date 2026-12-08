@@ -7,3 +7,6 @@
 - [ ] Merge Docker packaging before this backend integration change. Merge the frontend integration after the endpoint is available.
 
 Frontend integration lives in the [frontend repository](https://github.com/dhane1210/cab-service).
+
+- [x] Add OSRM Compose profile, route quote API, and configurable distance pricing.
+- [x] Verify the Sri Lanka routing data and map booking flow.
