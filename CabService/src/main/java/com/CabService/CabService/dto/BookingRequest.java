@@ -7,8 +7,6 @@ public class BookingRequest {
     private String startLocation;
     private String endLocation;
     private double distance;
-    private double fare;
     private double waitingTime;
-    private int customerId; 
     private int driverId;  
 }

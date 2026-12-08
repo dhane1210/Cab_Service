@@ -14,8 +14,12 @@ public class PriceConfig {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private double baseFare;
-    private double waitingTimeCharge;
-    private double taxRate;
-    private double discountRate;
+    @jakarta.persistence.Column(precision = 19, scale = 4)
+    private java.math.BigDecimal baseFare;
+    @jakarta.persistence.Column(precision = 19, scale = 4)
+    private java.math.BigDecimal waitingTimeCharge;
+    @jakarta.persistence.Column(precision = 19, scale = 4)
+    private java.math.BigDecimal taxRate;
+    @jakarta.persistence.Column(precision = 19, scale = 4)
+    private java.math.BigDecimal discountRate;
 }

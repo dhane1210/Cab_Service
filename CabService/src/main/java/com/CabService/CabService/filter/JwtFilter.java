@@ -38,11 +38,22 @@ public class JwtFilter extends OncePerRequestFilter {
 
         if(authHeader != null && authHeader.startsWith("Bearer ")){
             token = authHeader.substring(7);
-            username = jwtService.extractUserName(token);
+            try {
+                username = jwtService.extractUserName(token);
+            } catch (io.jsonwebtoken.JwtException | IllegalArgumentException ex) {
+                response.sendError(401);
+                return;
+            }
         }
 
         if(username != null && SecurityContextHolder.getContext().getAuthentication() == null){
-            UserDetails userDetails = context.getBean(CustomerService.class).loadUserByUsername(username);
+            UserDetails userDetails;
+            try {
+                userDetails = context.getBean(CustomerService.class).loadUserByUsername(username);
+            } catch (org.springframework.security.core.userdetails.UsernameNotFoundException ex) {
+                response.sendError(401);
+                return;
+            }
 
             if(jwtService.validateToken(token, userDetails)){
                 UsernamePasswordAuthenticationToken authToken =

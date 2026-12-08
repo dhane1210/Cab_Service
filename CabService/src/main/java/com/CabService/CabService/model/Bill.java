@@ -20,13 +20,18 @@ public class Bill {
     @JsonBackReference
     private Booking booking;
 
-    private double baseFare;
-    private double waitingTimeCharge;
-    private double taxes;
-    private double discount;
-    private double totalAmount;
+    @jakarta.persistence.Column(precision = 19, scale = 2)
+    private java.math.BigDecimal baseFare;
+    @jakarta.persistence.Column(precision = 19, scale = 2)
+    private java.math.BigDecimal waitingTimeCharge;
+    @jakarta.persistence.Column(precision = 19, scale = 2)
+    private java.math.BigDecimal taxes;
+    @jakarta.persistence.Column(precision = 19, scale = 2)
+    private java.math.BigDecimal discount;
+    @jakarta.persistence.Column(precision = 19, scale = 2)
+    private java.math.BigDecimal totalAmount;
 
-    public Bill(Booking booking, double baseFare, double waitingTimeCharge, double taxes, double discount, double totalAmount) {
+    public Bill(Booking booking, java.math.BigDecimal baseFare, java.math.BigDecimal waitingTimeCharge, java.math.BigDecimal taxes, java.math.BigDecimal discount, java.math.BigDecimal totalAmount) {
         this.booking = booking;
         this.baseFare = baseFare;
         this.waitingTimeCharge = waitingTimeCharge;

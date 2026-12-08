@@ -1,7 +1,6 @@
 package com.CabService.CabService.controller;
 
 
-import com.CabService.CabService.dto.BillUpdateRequest;
 import com.CabService.CabService.dto.DriverWithCarDetails;
 import com.CabService.CabService.model.*;
 import com.CabService.CabService.service.AdminService;
@@ -14,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
+@io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "bearerAuth")
 @RequestMapping("/admin")
 public class AdminController {
 
@@ -93,17 +93,4 @@ public class AdminController {
         return customerService.getDefaultPriceConfig();
     }
 
-    @PutMapping("/bill/update/{bookingId}")
-    public String updateBill(
-            @PathVariable int bookingId,
-            @RequestBody BillUpdateRequest request) {
-        return billService.updateBill(
-                bookingId,
-                request.getBaseFare(),
-                request.getWaitingTimeCharge(),
-                request.getTaxes(),
-                request.getDiscount(),
-                request.getTotalAmount()
-        );
-    }
 }

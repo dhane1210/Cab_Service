@@ -26,16 +26,30 @@ public class UserControll {
     @Autowired
     private UserAuthService userAuthService;
 
+    record AccountResponse(int customerId, String username, String role, Integer driverId) {
+        static AccountResponse from(Customer account) {
+            Integer driverId = account.getDriver() == null ? null : account.getDriver().getDriverId();
+            return new AccountResponse(account.getCustomerId(), account.getUsername(), account.getRole(), driverId);
+        }
+    }
+
     @PostMapping("/add-user")
     public ResponseEntity<Map<String, String>> addCustomer(@RequestBody Customer customer) {
-        String role;
-        if ("admin".equals(customer.getUsername()) && "admin".equals(customer.getPassword())) {
-            role = "ADMIN"; 
-        } else {
-            role = "CUSTOMER"; 
+        if (customer.getUsername() == null || customer.getUsername().isBlank()
+                || customer.getPassword() == null || customer.getPassword().isBlank()
+                || customer.getPassword().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid username or password");
         }
-        customer.setRole(role); 
-        Customer savedCustomer = userAuthService.addUser(customer); 
+        String role = "CUSTOMER";
+        customer.setDriver(null);
+        customer.setCustomerId(0);
+        customer.setRole(role);
+        Customer savedCustomer;
+        try {
+            savedCustomer = userAuthService.addUser(customer);
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.CONFLICT, "Username already in use");
+        }
 
         String token = jwtService.generateToken(customer.getUsername(), role);
 
@@ -49,8 +63,8 @@ public class UserControll {
     }
 
     @GetMapping("/get-all-customer")
-    public List<Customer> getCustomers() {
-        return customerService.getCustomer();
+    public List<AccountResponse> getCustomers() {
+        return customerService.getCustomer().stream().map(AccountResponse::from).toList();
     }
 
     @PostMapping("/login")
@@ -64,7 +78,7 @@ public class UserControll {
         Customer loggedInUser = customerService.getCustomerByUsername(customer.getUsername())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-   
+
         String newToken = jwtService.generateToken(loggedInUser.getUsername(), loggedInUser.getRole());
 
 
@@ -82,12 +96,12 @@ public class UserControll {
 
             String username = jwtService.extractUserName(token.replace("Bearer ", ""));
 
- 
+
             Customer customer = customerService.getCustomerByUsername(username)
                     .orElseThrow(() -> new RuntimeException("User not found"));
 
- 
-            return ResponseEntity.ok(customer);
+
+            return ResponseEntity.ok(AccountResponse.from(customer));
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
         }

@@ -16,4 +16,8 @@ public interface DriverRepository extends JpaRepository<Driver, Integer> {
 
     @Query("SELECT d FROM Driver d WHERE d.assignedCar IS NOT NULL")
     List<Driver> findDriversWithAssignedCars();
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select d from Driver d where d.driverId = :id")
+    java.util.Optional<Driver> lockById(@org.springframework.data.repository.query.Param("id") int id);
 }

@@ -1,0 +1,111 @@
+package com.CabService.CabService;
+
+import com.CabService.CabService.model.*;
+import com.CabService.CabService.repo.*;
+import com.CabService.CabService.service.JWTService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class BookingFlowTest {
+    @Autowired MockMvc mvc;
+    @Autowired CustomerRepository customers;
+    @Autowired DriverRepository drivers;
+    @Autowired CarRepository cars;
+    @Autowired BookingRepository bookings;
+    @Autowired JWTService jwt;
+
+    @Test
+    void bookingCanOnlyBeCompletedByItsParticipants() throws Exception {
+        Driver driver = drivers.save(new Driver(0, "Driver", "Demo license", null, true,
+                cars.save(new Car(0, "Sedan", "Demo plate", false))));
+        Customer owner = account("CUSTOMER", null);
+        Customer stranger = account("CUSTOMER", null);
+        String adminToken = bearer(account("ADMIN", null));
+        String driverToken = bearer(account("DRIVER", driver));
+        String ownerToken = bearer(owner);
+        mvc.perform(get("/admin/all-bookings")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/admin/all-bookings").header("Authorization", ownerToken))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(post("/customer/add-booking").header("Authorization", ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {"startLocation":"University","endLocation":"Station",
+                             "distance":10,"waitingTime":5,"driverId":%d,"customerId":%d,"fare":1}
+                            """.formatted(driver.getDriverId(), stranger.getCustomerId())))
+                .andExpect(status().isOk());
+
+        Booking competing = new Booking();
+        competing.setCustomer(owner);
+        competing.setAssignedDriver(driver);
+        competing.setStatus(BookingStatus.PENDING);
+        competing.setWaitingTime(5);
+        int originalId = bookings.findByCustomer_CustomerId(owner.getCustomerId()).get(0).getBookingId();
+        int competingId = bookings.save(competing).getBookingId();
+        mvc.perform(get("/customer/view-bookings/{id}", owner.getCustomerId()).header("Authorization", ownerToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].customer.password").doesNotExist());
+        mvc.perform(put("/customer/finalize-booking/{id}", originalId).header("Authorization", ownerToken))
+                .andExpect(status().isConflict());
+        int bookingId = acceptOneOfTwoBookings(originalId, competingId, adminToken);
+        mvc.perform(post("/driver/verify-customer").header("Authorization", driverToken)
+                        .param("driverId", String.valueOf(driver.getDriverId()))
+                        .param("customerId", String.valueOf(owner.getCustomerId())))
+                .andExpect(status().isOk());
+        mvc.perform(put("/customer/finalize-booking/{id}", bookingId).header("Authorization", ownerToken))
+                .andExpect(status().isOk());
+        mvc.perform(put("/customer/finalize-booking/{id}", bookingId).header("Authorization", ownerToken))
+                .andExpect(status().isConflict());
+        mvc.perform(get("/customer/view-bill/{id}", bookingId).header("Authorization", bearer(stranger)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/customer/view-bill/{id}", bookingId).header("Authorization", ownerToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalAmount").value(115.0));
+    }
+
+    private int acceptOneOfTwoBookings(int first, int second, String adminToken) throws Exception {
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            var results = executor.invokeAll(List.<java.util.concurrent.Callable<Integer>>of(
+                    () -> acceptStatus(first, adminToken),
+                    () -> acceptStatus(second, adminToken)), 10, TimeUnit.SECONDS);
+            int firstStatus = results.get(0).get();
+            int secondStatus = results.get(1).get();
+            org.assertj.core.api.Assertions.assertThat(List.of(firstStatus, secondStatus))
+                    .containsExactlyInAnyOrder(200, 409);
+            return firstStatus == 200 ? first : second;
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    private int acceptStatus(int bookingId, String adminToken) throws Exception {
+        return mvc.perform(put("/admin/accept-booking/{id}", bookingId).header("Authorization", adminToken))
+                .andReturn().getResponse().getStatus();
+    }
+
+    private Customer account(String role, Driver driver) {
+        Customer account = new Customer();
+        account.setUsername(UUID.randomUUID().toString());
+        account.setPassword("unused-in-token-based-test");
+        account.setRole(role);
+        account.setDriver(driver);
+        return customers.save(account);
+    }
+
+    private String bearer(Customer account) {
+        return "Bearer " + jwt.generateToken(account.getUsername(), account.getRole());
+    }
+}
