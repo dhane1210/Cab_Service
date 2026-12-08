@@ -37,6 +37,27 @@ Open [Swagger UI](http://localhost:8080/swagger-ui.html). Flyway creates the sch
 5. Log in as `demo-driver`. Use the driver's token to call `POST /driver/verify-customer` with the driver ID and customer ID as query parameters.
 6. Use the customer token to call `PUT /customer/finalize-booking/{bookingId}`, then `GET /customer/view-bill/{bookingId}`. Initial pricing gives a total of 115.00 for five units of waiting time.
 
+## Demo live driver tracking
+
+Create a booking as above with these extra fields to enable pickup distance.
+
+```json
+{"pickupLatitude":6.9280,"pickupLongitude":79.8620}
+```
+
+After the admin accepts the booking, log in as `demo-driver` and run the replay with its JWT and the booking ID. The script uses Python 3 and sends a fictional coordinate every five seconds.
+
+```bash
+read -rs CAB_DRIVER_TOKEN
+export CAB_DRIVER_TOKEN
+python3 scripts/replay_driver_location.py 123
+unset CAB_DRIVER_TOKEN
+```
+
+In Swagger UI, use the **customer's** token to poll `GET /customer/bookings/{bookingId}/location`. The response contains `latitude`, `longitude`, `recordedAt` (UTC), and `straightLineDistanceToPickupMeters`. Distance is null when no pickup coordinates were provided. Use the timestamp to mark a stopped feed as stale. The response is `404` until the driver sends the first point.
+
+A driver client uses `PUT /driver/bookings/{bookingId}/location` with coordinates and an ISO-8601 timestamp. The API rejects out-of-order locations and timestamps received more than 60 seconds after capture. Only the assigned driver can write and only the booking owner can read while the booking is accepted or verified. Finalization deletes the latest point. The app stores one point per booking.
+
 ## Project structure
 
 ```mermaid
