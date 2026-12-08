@@ -16,6 +16,8 @@ public class PriceConfig {
 
     @jakarta.persistence.Column(precision = 19, scale = 4)
     private java.math.BigDecimal baseFare;
+    @jakarta.persistence.Column(precision = 19, scale = 4, nullable = false)
+    private java.math.BigDecimal pricePerKm;
     @jakarta.persistence.Column(precision = 19, scale = 4)
     private java.math.BigDecimal waitingTimeCharge;
     @jakarta.persistence.Column(precision = 19, scale = 4)

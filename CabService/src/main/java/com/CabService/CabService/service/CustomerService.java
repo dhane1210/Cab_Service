@@ -40,6 +40,8 @@ public class CustomerService implements UserDetailsService {
     @Autowired
     private BillRepository billRepository;
     @Autowired
+    private RoutingService routing;
+    @Autowired
     private org.springframework.jdbc.core.JdbcTemplate jdbc;
 
 
@@ -73,7 +75,15 @@ public class CustomerService implements UserDetailsService {
         booking.setCustomer(customer);
         booking.setStartLocation(bookingRequest.getStartLocation());
         booking.setEndLocation(bookingRequest.getEndLocation());
-        booking.setDistance(bookingRequest.getDistance());
+        double distance = bookingRequest.getDistance();
+        if (bookingRequest.getDropoffLatitude() != null || bookingRequest.getDropoffLongitude() != null) {
+            if (pickupLatitude == null || bookingRequest.getDropoffLatitude() == null || bookingRequest.getDropoffLongitude() == null) {
+                throw new ResponseStatusException(BAD_REQUEST, "Both map points are required");
+            }
+            distance = routing.route(new RoutingService.Point(pickupLatitude, pickupLongitude),
+                    new RoutingService.Point(bookingRequest.getDropoffLatitude(), bookingRequest.getDropoffLongitude())).distanceKm();
+        }
+        booking.setDistance(distance);
         booking.setStatus(PENDING);
         booking.setWaitingTime(bookingRequest.getWaitingTime()); 
         bookingRepository.save(booking);
@@ -93,10 +103,19 @@ public class CustomerService implements UserDetailsService {
                 .orElseThrow(() -> new IllegalStateException("Price configuration missing"));
     }
 
-    private Bill calculateBill(Booking booking) {
+    public record RouteQuote(double distanceKm, double durationSeconds,
+                             com.fasterxml.jackson.databind.JsonNode geometry, BigDecimal estimatedFare) {}
+
+    public RouteQuote quote(RoutingService.Point pickup, RoutingService.Point dropoff) {
+        RoutingService.Route route = routing.route(pickup, dropoff);
+        Bill estimate = calculateBill(null, route.distanceKm(), 0);
+        return new RouteQuote(route.distanceKm(), route.durationSeconds(), route.geometry(), estimate.getTotalAmount());
+    }
+
+    private Bill calculateBill(Booking booking, double distance, double waitingTime) {
         PriceConfig price = getDefaultPriceConfig();
-        BigDecimal base = money(price.getBaseFare());
-        BigDecimal waiting = money(BigDecimal.valueOf(booking.getWaitingTime()).multiply(price.getWaitingTimeCharge()));
+        BigDecimal base = money(price.getBaseFare().add(price.getPricePerKm().multiply(BigDecimal.valueOf(distance))));
+        BigDecimal waiting = money(BigDecimal.valueOf(waitingTime).multiply(price.getWaitingTimeCharge()));
         BigDecimal taxes = money(base.multiply(price.getTaxRate()).movePointLeft(2));
         BigDecimal discount = money(base.multiply(price.getDiscountRate()).movePointLeft(2));
         return new Bill(booking, base, waiting, taxes, discount, base.add(waiting).add(taxes).subtract(discount));
@@ -113,7 +132,13 @@ public class CustomerService implements UserDetailsService {
                 || invalidRate(priceConfig.getTaxRate()) || invalidRate(priceConfig.getDiscountRate())) {
             throw new ResponseStatusException(BAD_REQUEST, "Invalid pricing configuration");
         }
+        if (priceConfig.getPricePerKm() != null && priceConfig.getPricePerKm().signum() < 0) {
+            throw new ResponseStatusException(BAD_REQUEST, "Price per kilometer must be nonnegative");
+        }
         PriceConfig existingConfig = getDefaultPriceConfig();
+        if (priceConfig.getPricePerKm() != null) {
+            existingConfig.setPricePerKm(priceConfig.getPricePerKm());
+        }
         existingConfig.setBaseFare(priceConfig.getBaseFare());
         existingConfig.setWaitingTimeCharge(priceConfig.getWaitingTimeCharge());
         existingConfig.setTaxRate(priceConfig.getTaxRate());
@@ -147,7 +172,7 @@ public class CustomerService implements UserDetailsService {
         if (booking.getStatus() != VERIFIED) {
             throw new ResponseStatusException(CONFLICT, "Only verified bookings can be finalized");
         }
-        Bill bill = billRepository.save(calculateBill(booking));
+        Bill bill = billRepository.save(calculateBill(booking, booking.getDistance(), booking.getWaitingTime()));
         booking.setBill(bill);
         booking.setFare(bill.getTotalAmount());
         booking.setStatus(FINALIZED);
